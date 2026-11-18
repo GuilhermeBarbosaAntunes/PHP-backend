@@ -1,6 +1,6 @@
 <?php
-if (!isset($Title)) {
-    $Title = 'My Site';
+if (!isset($pageTitle)) {
+    $pageTitle = 'My Site';
 }
 ?>
 <!DOCTYPE html>
@@ -8,7 +8,7 @@ if (!isset($Title)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($Title) ?> My Site</title>
+    <title><?= e($pageTitle) ?> My Site</title>
     <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
@@ -25,6 +25,6 @@ if (!isset($Title)) {
     </header>
 
     <main class="container">
-        <?php foreach (get_flashes() as $f): ?>
-            <div class="alert <?= e($f['tipo']) ?>"><?= e($f['msg']) ?></div>
+        <?php foreach (get_flashes() as $flashMessage): ?>
+            <div class="alert <?= e($flashMessage['type']) ?>"><?= e($flashMessage['msg']) ?></div>
         <?php endforeach; ?>

@@ -18,7 +18,7 @@ if (
     exit('Invalid MySQL host, port, or database name configuration.');
 }
 
-$dsn = sprintf(
+$dataSourceName = sprintf(
     'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
     $dbHost,
     $dbPort,
@@ -26,18 +26,18 @@ $dsn = sprintf(
 );
 
 try {
-    $pdo = new PDO($dsn, $dbUser, $dbPassword, [
+    $databaseConnection = new PDO($dataSourceName, $dbUser, $dbPassword, [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
-} catch (PDOException $e) {
-    error_log('Failed to connect to MySQL: ' . $e->getMessage());
+} catch (PDOException $exception) {
+    error_log('Failed to connect to MySQL: ' . $exception->getMessage());
     http_response_code(500);
     exit('Failed to connect to MySQL. Check that the server is running and that the DB_* settings are correct.');
 }
 
-$pdo->exec("
+$databaseConnection->exec("
     CREATE TABLE IF NOT EXISTS tasks (
         id        INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         title    VARCHAR(120) NOT NULL,
@@ -46,7 +46,7 @@ $pdo->exec("
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 ");
 
-$pdo->exec("
+$databaseConnection->exec("
     CREATE TABLE IF NOT EXISTS messages (
         id        INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         name      VARCHAR(80) NOT NULL,
@@ -57,4 +57,4 @@ $pdo->exec("
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 ");
 
-return $pdo;
+return $databaseConnection;

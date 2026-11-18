@@ -15,7 +15,7 @@ use App\Repository\RepositoryInterface;
 final class UserService
 {
     public function __construct(
-        private RepositoryInterface $repo,
+        private RepositoryInterface $repository,
     ) {
     }
 
@@ -34,15 +34,15 @@ final class UserService
         }
 
         // Generate a simple ID: repo count + 1
-        $newId = count($this->repo->searchAll()) + 1;
+        $newUserId = count($this->repository->searchAll()) + 1;
 
         $user = new User(
-            id: $newId,          // named arguments, similar to a JS object literal
+            id: $newUserId,      // named arguments, similar to a JS object literal
             name: $name,
             email: $email,
         );
 
-        $this->repo->save($user);
+        $this->repository->save($user);
 
         return $user;
     }
@@ -50,11 +50,11 @@ final class UserService
     /** @return User[] */
     public function listarTodos(): array
     {
-        return $this->repo->searchAll();
+        return $this->repository->searchAll();
     }
 
     public function searchById(int $id): ?User
     {
-        return $this->repo->search($id);
+        return $this->repository->search($id);
     }
 }

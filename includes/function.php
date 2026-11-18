@@ -18,17 +18,17 @@ function redirect(string $url): never
 }
 
 /** Stores a message in the session to display it once. */
-function flash(string $type, string $msg): void
+function flash(string $type, string $message): void
 {
-    $_SESSION['flash'][] = ['type' => $type, 'msg' => $msg];
+    $_SESSION['flash'][] = ['type' => $type, 'msg' => $message];
 }
 
 /** Retrieves and clears flash messages. */
 function get_flashes(): array
 {
-    $f = $_SESSION['flash'] ?? [];
+    $flashMessages = $_SESSION['flash'] ?? [];
     unset($_SESSION['flash']);
-    return $f;
+    return $flashMessages;
 }
 
 /** Generates or reuses the session's CSRF token. */
@@ -49,8 +49,8 @@ function csrf_campo(): string
 /** Aborts the request if the token is invalid. */
 function csrf_check(): void
 {
-    $sended = $_POST['csrf'] ?? '';
-    if (!hash_equals($_SESSION['csrf'] ?? '', (string) $sended)) {
+    $submittedToken = $_POST['csrf'] ?? '';
+    if (!hash_equals($_SESSION['csrf'] ?? '', (string) $submittedToken)) {
         http_response_code(419);
         exit('Invalid or expired CSRF token.');
     }

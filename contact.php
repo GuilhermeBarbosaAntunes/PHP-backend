@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 require __DIR__ . '/includes/config.php';
 require __DIR__ . '/includes/function.php';
-$pdo = require __DIR__ . '/includes/db.php';
+$databaseConnection = require __DIR__ . '/includes/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
     $name     = trim((string) ($_POST['name'] ?? ''));
     $email    = trim((string) ($_POST['email'] ?? ''));
-    $messages = trim((string) ($_POST['message'] ?? ''));
+    $messageText = trim((string) ($_POST['message'] ?? ''));
 
     $errors = [];
 
@@ -20,32 +20,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Please enter a valid email address.';
     }
-    if (mb_strlen($messages) < 10) {
+    if (mb_strlen($messageText) < 10) {
         $errors[] = 'The message must have at least 10 characters.';
     }
 
     if ($errors) {
-        foreach ($errors as $msg) {
-            flash('error', $msg);
+        foreach ($errors as $errorMessage) {
+            flash('error', $errorMessage);
         }
     } else {
         // Use a transaction (a good practice even with a single INSERT)
-        $pdo->beginTransaction();
+        $databaseConnection->beginTransaction();
         try {
-            $stmt = $pdo->prepare(
+            $statement = $databaseConnection->prepare(
                 'INSERT INTO messages (name, email, message, ip)
-                 VALUES (:n, :e, :m, :ip)'
+                 VALUES (:name, :email, :message, :ip)'
             );
-            $stmt->execute([
-                ':n'  => $name,
-                ':e'  => $email,
-                ':m'  => $messages,
+            $statement->execute([
+                ':name'  => $name,
+                ':email'  => $email,
+                ':message'  => $messageText,
                 ':ip' => $_SERVER['REMOTE_ADDR'] ?? null,
             ]);
-            $pdo->commit();
+            $databaseConnection->commit();
             flash('success', 'Message saved to the database successfully.');
-        } catch (Throwable $ex) {
-            $pdo->rollBack();
+        } catch (Throwable) {
+            $databaseConnection->rollBack();
             flash('error', 'Failed to save. Please try again.');
         }
     }
@@ -54,16 +54,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Latest messages (to verify that the INSERT worked)
-$messages = $pdo->query(
+$messageList = $databaseConnection->query(
     'SELECT name, email, message, created_at
      FROM messages
      ORDER BY id DESC
      LIMIT 5'
 )->fetchAll();
 
-$total = (int) $pdo->query('SELECT COUNT(*) FROM messages')->fetchColumn();
+$total = (int) $databaseConnection->query('SELECT COUNT(*) FROM messages')->fetchColumn();
 
-$titulo = 'Contact';
+$pageTitle = 'Contact';
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -86,16 +86,16 @@ include __DIR__ . '/includes/header.php';
 </form>
 
 <h2>Latest Messages</h2>
-<?php if (!$messages): ?>
+<?php if (!$messageList): ?>
     <p class="void">No messages saved yet.</p>
 <?php else: ?>
     <ul class="message-list">
-        <?php foreach ($messages as $m): ?>
+        <?php foreach ($messageList as $message): ?>
             <li>
-                <strong><?= e($m['name']) ?></strong>
-                <span class="email">&lt;<?= e($m['email']) ?>&gt;</span>
-                <small class="data"><?= e($m['created_at']) ?></small>
-                <p><?= nl2br(e($m['message'])) ?></p>
+                <strong><?= e($message['name']) ?></strong>
+                <span class="email">&lt;<?= e($message['email']) ?>&gt;</span>
+                <small class="data"><?= e($message['created_at']) ?></small>
+                <p><?= nl2br(e($message['message'])) ?></p>
             </li>
         <?php endforeach; ?>
     </ul>

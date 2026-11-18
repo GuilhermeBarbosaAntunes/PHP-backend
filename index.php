@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 require __DIR__ . '/includes/config.php';
-$pdo = require __DIR__ . '/includes/db.php';
+$databaseConnection = require __DIR__ . '/includes/db.php';
 require __DIR__ . '/includes/function.php';
 
 $filter = $_GET['filter'] ?? 'all';
 $search  = trim((string) ($_GET['search'] ?? ''));
-
+$characters = 120;
 /* ============================================================
    ACTIONS (POST) - all use PRG: process, then redirect
    ============================================================ */
@@ -22,28 +22,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($title === '') {
                 flash('error', 'The title cannot be left blank.');
-            } elseif (mb_strlen($title) > 120) {
-                flash('error', 'Maximum of 120 characters in the title.');
+            } elseif (mb_strlen($title) > $characters) {
+                flash('error', "Maximum of {$characters} characters in the title.");
             } else {
-                $stmt = $pdo->prepare('INSERT INTO tasks (title) VALUES (:t)');
-                $stmt->execute([':t' => $title]);
+                $statement = $databaseConnection->prepare('INSERT INTO tasks (title) VALUES (:title)');
+                $statement->execute([':title' => $title]);
                 flash('success', 'Task created.');
             }
             break;
 
         case 'toggle':
-            $id = (int) ($_POST['id'] ?? 0);
-            $stmt = $pdo->prepare(
-                'UPDATE tasks SET completed = 1 - completed WHERE id = :id'
+            $taskId = (int) ($_POST['id'] ?? 0);
+            $statement = $databaseConnection->prepare(
+                'UPDATE tasks SET completed = 1 - completed WHERE id = :taskId'
             );
-            $stmt->execute([':id' => $id]);
+            $statement->execute([':taskId' => $taskId]);
             flash('success', 'Status changed.');
             break;
 
         case 'delete':
-            $id = (int) ($_POST['id'] ?? 0);
-            $stmt = $pdo->prepare('DELETE FROM tasks WHERE id = :id');
-            $stmt->execute([':id' => $id]);
+            $taskId = (int) ($_POST['id'] ?? 0);
+            $statement = $databaseConnection->prepare('DELETE FROM tasks WHERE id = :taskId');
+            $statement->execute([':taskId' => $taskId]);
             flash('success', 'Task removed.');
             break;
     }
@@ -71,18 +71,18 @@ if ($where) {
 }
 $sql .= ' ORDER BY completed ASC, id DESC';
 
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$tasks = $stmt->fetchAll();
+$statement = $databaseConnection->prepare($sql);
+$statement->execute($params);
+$tasks = $statement->fetchAll();
 
-$stats = $pdo->query("
+$stats = $databaseConnection->query("
     SELECT COUNT(*) AS total,
            COALESCE(SUM(CASE WHEN completed = 0 THEN 1 ELSE 0 END), 0) AS pending,
            COALESCE(SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END), 0) AS completed
     FROM tasks
 ")->fetch();
 
-$title = 'Tasks';
+$pageTitle = 'Tasks';
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -119,24 +119,24 @@ include __DIR__ . '/includes/header.php';
     <p class="void">No tasks found.</p>
 <?php else: ?>
     <ul class="todo-list">
-        <?php foreach ($tasks as $t): ?>
-            <li class="<?= $t['completed'] ? 'made' : '' ?>">
-                <span class="title"><?= e($t['title']) ?></span>
-                <small class="data"><?= e($t['created_at']) ?></small>
+        <?php foreach ($tasks as $task): ?>
+            <li class="<?= $task['completed'] ? 'made' : '' ?>">
+                <span class="title"><?= e($task['title']) ?></span>
+                <small class="data"><?= e($task['created_at']) ?></small>
 
                 <form method="POST" class="inline">
                     <?= csrf_campo() ?>
                     <input type="hidden" name="action" value="toggle">
-                    <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+                    <input type="hidden" name="id" value="<?= (int) $task['id'] ?>">
                     <button class="btn-mini" type="submit">
-                        <?= $t['completed'] ? '↩ Reopen' : '✔ Complete' ?>
+                        <?= $task['completed'] ? '↩ Reopen' : '✔ Complete' ?>
                     </button>
                 </form>
 
                 <form method="POST" class="inline" onsubmit="return confirm('Delete this task?');">
                     <?= csrf_campo() ?>
                     <input type="hidden" name="action" value="delete">
-                    <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+                    <input type="hidden" name="id" value="<?= (int) $task['id'] ?>">
                     <button class="btn-mini btn-perigo" type="submit">🗑 Delete</button>
                 </form>
             </li>
