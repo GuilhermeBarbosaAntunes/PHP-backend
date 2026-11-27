@@ -1,13 +1,15 @@
 <?php
-declare(strict_types=1);
 
+declare(strict_types=1);
 require __DIR__ . '/includes/config.php';
-$databaseConnection = require __DIR__ . '/includes/db.php';
 require __DIR__ . '/includes/function.php';
+
+$databaseConnection = require __DIR__ . '/includes/db.php';
 
 $filter = $_GET['filter'] ?? 'all';
 $search  = trim((string) ($_GET['search'] ?? ''));
 $characters = 120;
+
 /* ============================================================
    ACTIONS (POST) - all use PRG: process, then redirect
    ============================================================ */
@@ -74,7 +76,7 @@ $sql .= ' ORDER BY completed ASC, id DESC';
 $statement = $databaseConnection->prepare($sql);
 $statement->execute($params);
 $tasks = $statement->fetchAll();
-
+$filter = $statement->fetchAll($sql);
 $stats = $databaseConnection->query("
     SELECT COUNT(*) AS total,
            COALESCE(SUM(CASE WHEN completed = 0 THEN 1 ELSE 0 END), 0) AS pending,
